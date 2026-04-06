@@ -36,7 +36,7 @@ class _AgeHomePageState extends State<AgeHomePage> {
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
       context: context,
-      initialDate: DateTime(2000, 1, 1),
+      initialDate: selectedDate ?? DateTime(2000, 1, 1),
       firstDate: DateTime(1900, 1, 1),
       lastDate: DateTime.now(),
       builder: (context, child) {
@@ -65,14 +65,16 @@ class _AgeHomePageState extends State<AgeHomePage> {
     if (selectedDate == null) return;
 
     final today = DateTime.now();
-    int years = today.year - selectedDate!.year;
-    int months = today.month - selectedDate!.month;
-    int days = today.day - selectedDate!.day;
+    final birthDate = selectedDate!;
+
+    int years = today.year - birthDate.year;
+    int months = today.month - birthDate.month;
+    int days = today.day - birthDate.day;
 
     if (days < 0) {
       months--;
-      final prevMonthLastDay = DateTime(today.year, today.month, 0).day;
-      days += prevMonthLastDay;
+      final previousMonthLastDay = DateTime(today.year, today.month, 0).day;
+      days += previousMonthLastDay;
     }
 
     if (months < 0) {
@@ -80,26 +82,32 @@ class _AgeHomePageState extends State<AgeHomePage> {
       months += 12;
     }
 
-    DateTime nextBirthday =
-        DateTime(today.year, selectedDate!.month, selectedDate!.day);
-
-    if (nextBirthday.isBefore(DateTime(today.year, today.month, today.day)) ||
-        nextBirthday.isAtSameMomentAs(
-          DateTime(today.year, today.month, today.day).subtract(
-            const Duration(seconds: 1),
-          ),
-        )) {
-      nextBirthday =
-          DateTime(today.year + 1, selectedDate!.month, selectedDate!.day);
+    DateTime nextBirthday;
+    try {
+      nextBirthday = DateTime(today.year, birthDate.month, birthDate.day);
+    } catch (_) {
+      nextBirthday = DateTime(today.year, 3, 1);
     }
 
-    final difference = nextBirthday.difference(
-      DateTime(today.year, today.month, today.day),
-    );
+    final currentDay = DateTime(today.year, today.month, today.day);
+
+    if (nextBirthday.isBefore(currentDay)) {
+      try {
+        nextBirthday = DateTime(today.year + 1, birthDate.month, birthDate.day);
+      } catch (_) {
+        nextBirthday = DateTime(today.year + 1, 3, 1);
+      }
+    }
+
+    final difference = nextBirthday.difference(currentDay).inDays;
 
     setState(() {
-      ageResult = AgeResult(years: years, months: months, days: days);
-      nextBirthdayDays = difference.inDays;
+      ageResult = AgeResult(
+        years: years,
+        months: months,
+        days: days,
+      );
+      nextBirthdayDays = difference;
     });
   }
 
@@ -239,15 +247,14 @@ class _AgeHomePageState extends State<AgeHomePage> {
                   child: ageResult == null
                       ? const SizedBox.shrink()
                       : Column(
-                          key: ValueKey(ageResult.hashCode),
+                          key: ValueKey(
+                            "${ageResult!.years}-${ageResult!.months}-${ageResult!.days}",
+                          ),
                           children: [
-                            _ResultCard(
-                              ageResult: ageResult!,
-                              nextBirthdayDays: nextBirthdayDays!,
-                            ),
+                            _ResultCard(ageResult: ageResult!),
                             const SizedBox(height: 16),
                             _BirthdayCountdownCard(
-                              daysLeft: nextBirthdayDays!,
+                              daysLeft: nextBirthdayDays ?? 0,
                             ),
                           ],
                         ),
@@ -266,7 +273,7 @@ class AgeResult {
   final int months;
   final int days;
 
-  AgeResult({
+  const AgeResult({
     required this.years,
     required this.months,
     required this.days,
@@ -353,11 +360,9 @@ class _InfoTile extends StatelessWidget {
 
 class _ResultCard extends StatelessWidget {
   final AgeResult ageResult;
-  final int nextBirthdayDays;
 
   const _ResultCard({
     required this.ageResult,
-    required this.nextBirthdayDays,
   });
 
   @override
@@ -448,9 +453,7 @@ class _BirthdayCountdownCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            daysLeft == 0
-                ? "🎉 Happy Birthday!"
-                : "$daysLeft days left",
+            daysLeft == 0 ? "🎉 Happy Birthday!" : "$daysLeft days left",
             style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w700,
