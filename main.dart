@@ -13,7 +13,6 @@ class AgeApp extends StatelessWidget {
       title: 'Age Calculator',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blueAccent),
         useMaterial3: true,
       ),
       home: const AgeHomePage(),
@@ -30,24 +29,24 @@ class AgeHomePage extends StatefulWidget {
 
 class _AgeHomePageState extends State<AgeHomePage> {
   DateTime? selectedDate;
-  int? age;
+  AgeResult? ageResult;
 
-  // Function to pick date
-  Future<void> _pickDate(BuildContext context) async {
-    final DateTime? picked = await showDatePicker(
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
       context: context,
-      initialDate: DateTime(2000),
-      firstDate: DateTime(1900),
+      initialDate: DateTime(2000, 1, 1),
+      firstDate: DateTime(1900, 1, 1),
       lastDate: DateTime.now(),
     );
-    if (picked != null && picked != selectedDate) {
+
+    if (picked != null) {
       setState(() {
         selectedDate = picked;
+        ageResult = null;
       });
     }
   }
 
-  // Function to calculate age
   void _calculateAge() {
     if (selectedDate == null) return;
 
@@ -57,81 +56,313 @@ class _AgeHomePageState extends State<AgeHomePage> {
     int days = today.day - selectedDate!.day;
 
     if (days < 0) {
-      months -= 1;
-      days += DateTime(today.year, today.month, 0).day;
+      months--;
+      final previousMonthLastDay = DateTime(today.year, today.month, 0).day;
+      days += previousMonthLastDay;
     }
+
     if (months < 0) {
-      years -= 1;
+      years--;
       months += 12;
     }
 
     setState(() {
-      age = years;
+      ageResult = AgeResult(years: years, months: months, days: days);
     });
+  }
+
+  String get formattedDate {
+    if (selectedDate == null) return "No date selected";
+    return "${selectedDate!.day.toString().padLeft(2, '0')}/"
+        "${selectedDate!.month.toString().padLeft(2, '0')}/"
+        "${selectedDate!.year}";
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("🎂 Age Calculator"),
-        centerTitle: true,
-        backgroundColor: Colors.blueAccent,
-        foregroundColor: Colors.white,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text(
-              "Select your Date of Birth",
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500),
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton.icon(
-              onPressed: () => _pickDate(context),
-              icon: const Icon(Icons.calendar_today),
-              label: const Text("Pick Date"),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.blueAccent,
-                foregroundColor: Colors.white,
-                padding:
-                const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              ),
-            ),
-            const SizedBox(height: 20),
-            if (selectedDate != null)
-              Text(
-                "Selected: ${selectedDate!.day}/${selectedDate!.month}/${selectedDate!.year}",
-                style: const TextStyle(fontSize: 18),
-              ),
-            const SizedBox(height: 30),
-            ElevatedButton(
-              onPressed: _calculateAge,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.green,
-                foregroundColor: Colors.white,
-                padding:
-                const EdgeInsets.symmetric(horizontal: 30, vertical: 12),
-              ),
-              child: const Text(
-                "Calculate Age",
-                style: TextStyle(fontSize: 18),
-              ),
-            ),
-            const SizedBox(height: 30),
-            if (age != null)
-              Text(
-                "Your Age is $age years",
-                style: const TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.deepPurple,
+      body: Container(
+        width: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              Color(0xFF6A11CB),
+              Color(0xFF2575FC),
+              Color(0xFF43CEA2),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.25),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.15),
+                      blurRadius: 25,
+                      offset: const Offset(0, 12),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  children: [
+                    const CircleAvatar(
+                      radius: 38,
+                      backgroundColor: Colors.white,
+                      child: Icon(
+                        Icons.cake_rounded,
+                        size: 40,
+                        color: Colors.pink,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    const Text(
+                      "Age Calculator",
+                      style: TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                        letterSpacing: 1,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      "Know your exact age in years, months and days",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: Colors.white70,
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+
+                    _InfoCard(
+                      icon: Icons.calendar_today_rounded,
+                      title: "Date of Birth",
+                      value: formattedDate,
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: _pickDate,
+                        icon: const Icon(Icons.date_range_rounded),
+                        label: const Text("Pick Date"),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF7B2FF7),
+                          foregroundColor: Colors.white,
+                          elevation: 8,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 14),
+
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: selectedDate == null ? null : _calculateAge,
+                        icon: const Icon(Icons.calculate_rounded),
+                        label: const Text("Calculate Age"),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFFF8C42),
+                          foregroundColor: Colors.white,
+                          elevation: 8,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 28),
+
+                    if (ageResult != null) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(22),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [
+                              Color(0xFFFF9A9E),
+                              Color(0xFFFECFEF),
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(24),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.pink.withOpacity(0.25),
+                              blurRadius: 18,
+                              offset: const Offset(0, 8),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          children: [
+                            const Text(
+                              "Your Age",
+                              style: TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                              children: [
+                                _AgeBox(
+                                  value: ageResult!.years.toString(),
+                                  label: "Years",
+                                ),
+                                _AgeBox(
+                                  value: ageResult!.months.toString(),
+                                  label: "Months",
+                                ),
+                                _AgeBox(
+                                  value: ageResult!.days.toString(),
+                                  label: "Days",
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-          ],
+            ),
+          ),
         ),
+      ),
+    );
+  }
+}
+
+class AgeResult {
+  final int years;
+  final int months;
+  final int days;
+
+  AgeResult({
+    required this.years,
+    required this.months,
+    required this.days,
+  });
+}
+
+class _InfoCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String value;
+
+  const _InfoCard({
+    required this.icon,
+    required this.title,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.18),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            backgroundColor: Colors.white.withOpacity(0.25),
+            child: Icon(icon, color: Colors.white),
+          ),
+          const SizedBox(width: 14),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: Colors.white70,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AgeBox extends StatelessWidget {
+  final String value;
+  final String label;
+
+  const _AgeBox({
+    required this.value,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 85,
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.92),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+              color: Colors.deepPurple,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 14,
+              color: Colors.black54,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }
